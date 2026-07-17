@@ -1,0 +1,19 @@
+{
+  "meta": {
+    "dataset": "대기질 기준 비교 — WHO 2021 권고 vs 한국 환경기준·예보등급",
+    "collected": "2026-07-17",
+    "verification": "WHO: 원문 PDF(WHO Global Air Quality Guidelines 2021) 및 PMC Executive Summary 교차 확인 ✅ / 한국: 에어코리아 공식 페이지(khaiInfo) 직접 확인 ✅"
+  },
+  "who2021": {
+    "source": "WHO Global Air Quality Guidelines (2021), https://www.who.int/publications/i/item/9789240034228",
+    "pm25": { "annual": 5, "h24": 15 },
+    "pm10": { "annual": 15, "h24": 45 },
+    "note": "2005년 대비 대폭 강화 (PM2.5 연평균 10→5)"
+  },
+  "korea": {
+    "source": "에어코리아 통합대기환경지수 안내 (airkorea.or.kr/web/khaiInfo), 환경정책기본법 대기환경기준",
+    "grades_pm25_24h": { "좋음": [0, 15], "보통": [16, 35], "나쁨": [36, 75], "매우나쁨": [76, 500] },
+    "grades_pm10_24h": { "좋음": [0, 30], "보통": [31, 80], "나쁨": [81, 150], "매우나쁨": [151, 600] }
+  },
+  "keyInsight": "한국 '보통'(PM2.5 16~35㎍/㎥) 구간 전체가 WHO 24시간 권고(15)를 초과 — '보통'이라는 말이 어린이에게도 안전하다는 뜻은 아니다"
+}

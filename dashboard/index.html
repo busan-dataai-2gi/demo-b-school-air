@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>부산 중학생의 등굣길 공기는 안전한가</title>
+<!-- 라이브러리 로컬 동봉 (원본: cdn.tailwindcss.com · jsdelivr chart.js@4.4.3 · unpkg leaflet@1.9.4) -->
+<script src="vendor/tailwind.js"></script>
+<script src="vendor/chart.umd.min.js"></script>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<script src="vendor/leaflet.js"></script>
+<script src="data.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #fcfcfb; --page: #f9f9f7;
+    --ink-1: #0b0b0b; --ink-2: #52514e; --ink-3: #898781;
+    --grid: #e1e0d9; --axisline: #c3c2b7; --border: rgba(11,11,11,0.10);
+    --s1-blue: #2a78d6; --s2-aqua: #1baf7a; --s6-red: #e34948; --s8-orange: #eb6834;
+    --good: #0ca30c; --warn: #fab219; --critical: #d03b3b;
+    --seq-100:#cde2fb; --seq-200:#9ec5f4; --seq-300:#6da7ec; --seq-400:#3987e5;
+    --seq-500:#256abf; --seq-600:#184f95; --seq-700:#0d366b;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--page); color: var(--ink-1); font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; }
+  .kpi-num { font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 750; letter-spacing: -0.02em; }
+  .section-title { font-size: 1.25rem; font-weight: 700; }
+  .badge { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:3px 12px; font-size:0.78rem; font-weight:600; }
+  .badge-support { background:#e8f7e8; color:#006300; border:1px solid #bfe6bf; }
+  .badge-partial { background:#fdf6e7; color:#8a6100; border:1px solid #f3ddaa; }
+  .badge-extrap { background:#fdeee7; color:#9a3d14; border:1px solid #f6d3c2; }
+  .src { color: var(--ink-3); font-size: 0.72rem; line-height:1.5; }
+  .toggle-btn { border:1px solid var(--border); border-radius:10px; padding:6px 12px; font-size:0.82rem; font-weight:600; color:var(--ink-2); background:var(--surface-1); cursor:pointer; }
+  .toggle-btn.on { background:#eaf2fc; color:#184f95; border-color:#9ec5f4; }
+  #map { height: 520px; border-radius: 12px; z-index: 0; }
+  .cal { display: grid; grid-template-columns: repeat(auto-fill, minmax(24px, 1fr)); gap: 4px; }
+  .cal .cell { aspect-ratio: 1; border-radius: 5px; position: relative; }
+  .cal .cell:hover::after { content: attr(data-tip); position: absolute; bottom: 115%; left: 50%; transform: translateX(-50%);
+      background: var(--ink-1); color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; z-index: 5; }
+  .light { width: 84px; height: 84px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+           font-size: 2rem; box-shadow: inset 0 0 0 6px rgba(255,255,255,0.5); }
+  select, input[list] { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; background: var(--surface-1); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+<header class="max-w-6xl mx-auto px-4 pt-10 pb-6">
+  <p class="text-sm font-semibold" style="color:var(--s1-blue)">중2 DataAI 2기 · 교사 시연 연구 B · 데이터 기반 연구보고회</p>
+  <h1 class="text-3xl md:text-4xl font-extrabold mt-2 leading-snug">부산 중학생의 등굣길 공기는<br class="md:hidden"> 안전한가</h1>
+  <p class="mt-3 max-w-3xl" style="color:var(--ink-2)">매일 아침 7~9시, 우리는 러시아워의 거리를 걸어 학교에 간다. 부산 35개 측정소의 <b>78,588시간</b> 관측으로 등굣길 공기를 검증하고, 학교별 <b>'등굣길 공기 신호등'</b>을 만들었다. 뉴스의 '보통'이 WHO 기준으로도 안전하다는 뜻은 아니었다.</p>
+  <p class="src mt-2">연구·제작: 유근찬 + Claude Code · 관측 기간 2026.4.17~7.17 (실시간 자료 기반) · 데이터·코드: github.com/busan-dataai-2gi/demo-b-school-air</p>
+</header>
+
+<section class="max-w-6xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+  <div class="card p-4"><p class="text-xs font-semibold" style="color:var(--ink-3)">등교 시간대 PM2.5</p>
+    <p class="kpi-num">13.9</p>
+    <p class="text-xs" style="color:var(--ink-2)">하루 평균 13.1보다 <b>+5.9%</b></p>
+    <p class="src">에어코리아 3개월, ㎍/㎥</p></div>
+  <div class="card p-4"><p class="text-xs font-semibold" style="color:var(--ink-3)">WHO 기준 초과일</p>
+    <p class="kpi-num">28<span class="text-lg">/91일</span></p>
+    <p class="text-xs" style="color:var(--ink-2)">한국 기준 '나쁨'은 0일이었는데</p>
+    <p class="src">WHO 24h 15㎍/㎥ 기준</p></div>
+  <div class="card p-4"><p class="text-xs font-semibold" style="color:var(--ink-3)">동네 간 격차</p>
+    <p class="kpi-num">2.4<span class="text-lg">배</span></p>
+    <p class="text-xs" style="color:var(--ink-2)">부산항 20.5 vs 태종대 8.6</p>
+    <p class="src">측정소 3개월 평균</p></div>
+  <div class="card p-4"><p class="text-xs font-semibold" style="color:var(--ink-3)">분석 대상 학교</p>
+    <p class="kpi-num">615<span class="text-lg">곳</span></p>
+    <p class="text-xs" style="color:var(--ink-2)">부산 초 302 · 중 171 · 고 142</p>
+    <p class="src">교육시설안전원 표준데이터</p></div>
+</section>
+
+<!-- 가설 1 -->
+<section class="max-w-6xl mx-auto px-4 mt-10">
+  <div class="flex flex-wrap items-center gap-3">
+    <h2 class="section-title">가설 1 — 등굣길 공기는 하루 평균보다 나쁘다?</h2>
+    <span class="badge badge-partial">부분 지지 (PM2.5 ○ · PM10 ×)</span>
+  </div>
+  <p class="mt-1 text-sm max-w-3xl" style="color:var(--ink-2)"><b>PM2.5(초미세먼지)는 지지</b>: 등교 시간대 평균 13.9 > 하루 평균 13.1(+5.9%), 91일 중 54일(59%)에서 등교 시간대가 더 높았다. 새벽부터 올라 9~10시 정점을 찍는 러시아워 패턴. 그런데 <b>PM10(미세먼지)은 정오~오후에 정점</b>이라 차이가 없었다(24.1 vs 24.1) — 가설에 '어떤 미세먼지인지'를 정하지 않았던 것을 반성하며, 결과를 있는 그대로 적는다.</p>
+  <div class="card p-4 mt-4">
+    <div class="flex flex-wrap items-center gap-2 mb-2">
+      <p class="text-sm font-semibold mr-2">시간대별 평균 농도 (35개 측정소, 3개월)</p>
+      <button class="toggle-btn on" id="btnPM25">PM2.5</button>
+      <button class="toggle-btn" id="btnPM10">PM10</button>
+      <select id="stationSel" class="ml-auto text-sm"><option value="__city">부산 전체 (35개 평균)</option></select>
+    </div>
+    <div style="height:340px"><canvas id="profileChart"></canvas></div>
+    <p class="src mt-2">출처: 한국환경공단 에어코리아(공공데이터포털 API), 2026.4.17~7.17 · 노란 음영 = 등교 시간대(7~9시) · 측정소 선택 시 해당 측정소의 PM2.5 프로파일</p>
+  </div>
+</section>
+
+<!-- 가설 2 (지도) -->
+<section class="max-w-6xl mx-auto px-4 mt-10">
+  <div class="flex flex-wrap items-center gap-3">
+    <h2 class="section-title">가설 2 — 어느 동네 학교냐에 따라 다르다?</h2>
+    <span class="badge badge-support">✓ 지지</span>
+  </div>
+  <p class="mt-1 text-sm max-w-3xl" style="color:var(--ink-2)">측정소 3개월 평균이 최고 <b>부산항 20.5</b> vs 최저 <b>태종대 8.6㎍/㎥</b> — 격차 11.9는 사전 기준(WHO 연평균 권고 5㎍/㎥)의 2배가 넘는다. 항만·공단 인접(부산항·녹산·덕포) 지역이 높고, 해안 주거지(태종대·용호동)가 낮다. <b>같은 부산 하늘이 아니다.</b></p>
+  <div class="grid md:grid-cols-3 gap-4 mt-4">
+    <div class="card p-4 md:col-span-2">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <button class="toggle-btn on" id="btnSchoolsMid">중학교</button>
+        <button class="toggle-btn" id="btnSchoolsAll">전체 학교</button>
+        <button class="toggle-btn" id="btnSchoolsOff">학교 숨기기</button>
+      </div>
+      <div id="map"></div>
+      <p class="src mt-2">원 = 측정소(색·크기 = PM2.5 3개월 평균, 클릭 시 상세) · 점 = 학교 · 경계 = 구·군 · © OpenStreetMap</p>
+    </div>
+    <div class="card p-4 overflow-y-auto" style="max-height:600px">
+      <p class="text-sm font-semibold mb-2">측정소 순위 (PM2.5 3개월 평균)</p>
+      <div id="stationRank"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 가설 3 (달력) -->
+<section class="max-w-6xl mx-auto px-4 mt-10">
+  <div class="flex flex-wrap items-center gap-3">
+    <h2 class="section-title">가설 3 — '보통'인 날도 WHO 기준으론 초과다?</h2>
+    <span class="badge badge-extrap">지지 (여름 실측 + 계절 근거의 외삽)</span>
+  </div>
+  <p class="mt-1 text-sm max-w-3xl" style="color:var(--ink-2)">같은 91일을 두 기준으로 칠했다. 한국 기준으로 '나쁨'은 <b>단 하루도 없었다.</b> 그러나 WHO 24시간 권고(15㎍/㎥)로는 <b>28일(31%)이 초과</b> — 한국 '보통'(16~35)은 구간 전체가 WHO 초과라서, <b>'좋음'이 아닌 날은 곧 WHO 초과인 날</b>이다. 관측한 여름은 연중 미세먼지가 가장 낮은 계절인데도 이렇다(공식 월평균: 3월 24 vs 6월 11). 사전 기준 '연 30일'은 여름만으로 28일 — 연간으로는 확실히 넘지만, 연간 확정자료 검증은 후속 과제로 남긴다.</p>
+  <div class="grid md:grid-cols-2 gap-4 mt-4">
+    <div class="card p-4">
+      <p class="text-sm font-semibold mb-1">한국 예보등급 기준</p>
+      <p class="src mb-2">좋음(≤15) · 보통(16~35) · 나쁨(36~75) — 나쁨 0일</p>
+      <div class="cal" id="calKorea"></div>
+    </div>
+    <div class="card p-4">
+      <p class="text-sm font-semibold mb-1">WHO 2021 권고 기준</p>
+      <p class="src mb-2">권고 이내(≤15) · 초과(>15) — 초과 28일</p>
+      <div class="cal" id="calWHO"></div>
+    </div>
+  </div>
+  <p class="src mt-2 px-1">일평균 PM2.5(부산 35개 측정소 평균), 2026.4.17~7.17 · 기준 출처: 에어코리아 khaiInfo / WHO Global Air Quality Guidelines 2021</p>
+</section>
+
+<!-- 신호등 프로토타입 -->
+<section class="max-w-6xl mx-auto px-4 mt-10">
+  <h2 class="section-title">🚦 등굣길 공기 신호등 — 우리 학교는?</h2>
+  <p class="mt-1 text-sm max-w-3xl" style="color:var(--ink-2)">학교를 고르면 가장 가까운 측정소의 <b>등교 시간대(7~9시) 통계</b>로 신호등을 켠다. (측정소는 학교에서 수 km 떨어질 수 있는 <b>동네 단위 근사</b>입니다)</p>
+  <div class="card p-5 mt-4">
+    <div class="flex flex-wrap gap-3 items-center">
+      <input list="schoolList" id="schoolInput" placeholder="학교 이름을 입력하세요 (예: 부산중학교)" class="flex-1 min-w-60">
+      <datalist id="schoolList"></datalist>
+      <button class="toggle-btn on" id="btnCheck">확인</button>
+    </div>
+    <div id="lightResult" class="mt-5 hidden">
+      <div class="flex flex-wrap gap-6 items-center">
+        <div class="light" id="lightCircle">🚦</div>
+        <div class="flex-1 min-w-64">
+          <p class="text-lg font-bold" id="lightTitle"></p>
+          <p class="text-sm mt-1" style="color:var(--ink-2)" id="lightDetail"></p>
+          <p class="text-sm mt-2 font-semibold" id="lightAdvice"></p>
+        </div>
+      </div>
+      <p class="src mt-3" id="lightSrc"></p>
+    </div>
+  </div>
+  <div class="card p-4 mt-4" style="background:#fdf6e7">
+    <p class="text-sm" style="color:var(--ink-2)">💡 <b>제안</b>: ① 학교 단위 '등굣길 공기 알림'(아침 조회 시간 안내방송·가정통신 앱) 도입 ② 통학로가 고농도 지역(항만·공단 인접)인 학교부터 <b>WHO 기준 기반</b> 대응 매뉴얼 마련 ③ 학교 인근 간이측정망 확충 — 측정소에서 먼 학교가 많다.</p>
+  </div>
+</section>
+
+<!-- 한계 -->
+<section class="max-w-6xl mx-auto px-4 mt-10">
+  <div class="card p-5">
+    <p class="font-bold">연구 방법과 한계 (정직하게 적기)</p>
+    <ul class="text-sm mt-2 space-y-1 list-disc list-inside" style="color:var(--ink-2)">
+      <li>관측은 <b>여름 3개월(연중 최저 계절)</b>의 실시간(미확정) 자료다. 연간 확정자료 검증이 후속 과제 — 그래서 가설 3은 '외삽'임을 명시했다.</li>
+      <li>가설 1은 <b>PM2.5만 지지</b>되고 PM10은 아니었다. 가설을 세울 때 오염물질을 특정하지 않은 우리의 불찰을 그대로 기록한다.</li>
+      <li>신호등의 측정소-학교 매칭은 직선거리 최근접 근사이며, 실제 통학로의 국지적 공기질(도로변 등)과 다를 수 있다.</li>
+      <li>부산신항 측정소는 시간자료 미제공(0행)으로 제외 — 35/36개 분석.</li>
+      <li>데이터 스냅샷은 저장소 /data에 동봉 — 누구든 재현할 수 있다.</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="max-w-6xl mx-auto px-4 mt-10 pb-14">
+  <div class="card p-5">
+    <p class="font-bold text-sm">데이터·자료 출처 (기관 · 연도 · 링크)</p>
+    <ol class="src mt-2 space-y-1 list-decimal list-inside">
+      <li>한국환경공단 에어코리아, 측정소별 실시간 측정정보·측정소정보·대기오염통계(월평균), 2026 — data.go.kr</li>
+      <li>WHO, Global Air Quality Guidelines, 2021 — who.int/publications/i/item/9789240034228</li>
+      <li>한국환경공단, 통합대기환경지수·예보등급 기준 — airkorea.or.kr/web/khaiInfo</li>
+      <li>한국교육시설안전원, 전국초중등학교위치표준데이터(2026.3.20 기준) — data.go.kr</li>
+      <li>통계청(KOSTAT), 시군구 행정경계(2013) — github.com/southkorea/southkorea-maps</li>
+      <li>국립보건연구원 등, 미세먼지 노출이 소아 폐성장·호흡기에 미치는 영향 연구 — scienceon.kisti.re.kr (TRKO202300000358)</li>
+    </ol>
+    <p class="src mt-3">중2 DataAI 2기 교사 시연 연구 B · 부산정보영재교육원 · 2026.7 — 전체 데이터·코드: github.com/busan-dataai-2gi/demo-b-school-air</p>
+  </div>
+</footer>
+
+<script>
+const D = window.RESEARCH_DATA;
+const C = getComputedStyle(document.documentElement);
+const col = name => C.getPropertyValue(name).trim();
+
+window.addEventListener('load', function initDashboard() {
+
+Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif';
+Chart.defaults.color = col('--ink-3');
+Chart.defaults.borderColor = col('--grid');
+
+// ---------- 가설 1: 시간대 프로파일 ----------
+const morningShade = { id: 'shade', beforeDatasetsDraw(c) {
+  const xs = c.scales.x, ys = c.scales.y, ctx = c.ctx;
+  const x0 = xs.getPixelForValue(7) - (xs.getPixelForValue(1) - xs.getPixelForValue(0)) / 2;
+  const x1 = xs.getPixelForValue(9) + (xs.getPixelForValue(1) - xs.getPixelForValue(0)) / 2;
+  ctx.save(); ctx.fillStyle = 'rgba(250,178,25,0.14)'; ctx.fillRect(x0, ys.top, x1 - x0, ys.bottom - ys.top);
+  ctx.fillStyle = '#8a6100'; ctx.font = '600 11px system-ui, "Malgun Gothic"'; ctx.textAlign = 'center';
+  ctx.fillText('등교 시간대', (x0 + x1) / 2, ys.top + 14); ctx.restore();
+}};
+const hours = Array.from({length: 24}, (_, i) => i);
+let mode = 'pm25';
+const profileChart = new Chart(document.getElementById('profileChart'), {
+  type: 'line',
+  data: { labels: hours.map(h => h + '시'), datasets: [{
+    label: 'PM2.5', data: D.analysis.cityProfilePM25,
+    borderColor: col('--s1-blue'), borderWidth: 2, pointRadius: 3,
+    pointBackgroundColor: col('--s1-blue'), tension: 0.25
+  }]},
+  options: { maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.parsed.y}㎍/㎥` } } },
+    scales: { x: { grid: {display:false}, ticks: {maxTicksLimit: 12} },
+              y: { title: {display:true, text:'㎍/㎥', color: col('--ink-2')}, grid: {color: col('--grid')} } } },
+  plugins: [morningShade]
+});
+function setProfile(datasets, label) {
+  profileChart.data.datasets = datasets; profileChart.update();
+}
+const stationSel = document.getElementById('stationSel');
+Object.keys(D.analysis.stations).sort((a,b) => D.analysis.stations[b].avg - D.analysis.stations[a].avg).forEach(st => {
+  const o = document.createElement('option'); o.value = st; o.textContent = `${st} (평균 ${D.analysis.stations[st].avg})`; stationSel.appendChild(o);
+});
+function refreshProfile() {
+  const st = stationSel.value;
+  if (st === '__city') {
+    if (mode === 'pm25') setProfile([{ label:'PM2.5', data: D.analysis.cityProfilePM25, borderColor: col('--s1-blue'), borderWidth:2, pointRadius:3, pointBackgroundColor: col('--s1-blue'), tension:0.25 }]);
+    else setProfile([{ label:'PM10', data: D.analysis.cityProfilePM10, borderColor: col('--s8-orange'), borderWidth:2, pointRadius:3, pointBackgroundColor: col('--s8-orange'), tension:0.25 }]);
+  } else {
+    setProfile([{ label:`${st} PM2.5`, data: D.analysis.stations[st].profile, borderColor: col('--s2-aqua'), borderWidth:2, pointRadius:3, pointBackgroundColor: col('--s2-aqua'), tension:0.25 }]);
+  }
+}
+document.getElementById('btnPM25').onclick = () => { mode='pm25'; document.getElementById('btnPM25').classList.add('on'); document.getElementById('btnPM10').classList.remove('on'); stationSel.value='__city'; refreshProfile(); };
+document.getElementById('btnPM10').onclick = () => { mode='pm10'; document.getElementById('btnPM10').classList.add('on'); document.getElementById('btnPM25').classList.remove('on'); stationSel.value='__city'; refreshProfile(); };
+stationSel.onchange = refreshProfile;
+
+// ---------- 가설 2: 지도 ----------
+const map = L.map('map', {scrollWheelZoom: false}).setView([35.16, 129.05], 11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '© OpenStreetMap', maxZoom: 18}).addTo(map);
+L.geoJSON(D.geo, { style: { color: '#9aa4ae', weight: 1, fill: false, dashArray: '3 3' } }).addTo(map);
+const vals = Object.values(D.analysis.stations).map(s => s.avg);
+const mn = Math.min(...vals), mx = Math.max(...vals);
+const seqRamp = ['--seq-100','--seq-200','--seq-300','--seq-400','--seq-500','--seq-600','--seq-700'].map(col);
+const rampColor = v => seqRamp[Math.round((v - mn) / (mx - mn) * (seqRamp.length - 1))];
+const stationCoord = {};
+D.stationInfo.stations.forEach(s => { stationCoord[s.name] = s; });
+Object.entries(D.analysis.stations).forEach(([name, a]) => {
+  const info = stationCoord[name]; if (!info) return;
+  L.circleMarker([info.lat, info.lng], { radius: 7 + (a.avg - mn) / (mx - mn) * 9, color: '#ffffff', weight: 2, fillColor: rampColor(a.avg), fillOpacity: 0.95 })
+    .bindTooltip(`<b>${name}</b> (${info.type})<br>PM2.5 3개월 평균 ${a.avg}㎍/㎥ · 등교 시간대 ${a.morning}<br>WHO 초과일 ${a.whoExDays}/${a.validDays}일`)
+    .addTo(map);
+});
+let schoolLayer = null;
+function drawSchools(kindFilter) {
+  if (schoolLayer) { map.removeLayer(schoolLayer); schoolLayer = null; }
+  if (!kindFilter) return;
+  const list = D.schools.schools.filter(s => kindFilter === 'all' || s.kind === '중학교');
+  schoolLayer = L.layerGroup(list.map(s =>
+    L.circleMarker([s.lat, s.lng], { radius: 2.5, stroke: false, fillColor: '#52514e', fillOpacity: 0.65 })
+      .bindTooltip(`${s.name} (${s.kind})`)
+  )).addTo(map);
+}
+drawSchools('mid');
+const sBtns = { btnSchoolsMid: 'mid', btnSchoolsAll: 'all', btnSchoolsOff: null };
+Object.entries(sBtns).forEach(([id, mode2]) => {
+  document.getElementById(id).onclick = () => {
+    Object.keys(sBtns).forEach(k => document.getElementById(k).classList.toggle('on', k === id));
+    drawSchools(mode2);
+  };
+});
+// 순위 막대
+const rank = Object.entries(D.analysis.stations).sort((a,b) => b[1].avg - a[1].avg);
+document.getElementById('stationRank').innerHTML = rank.map(([name, a]) => `
+  <div class="flex items-center gap-2 mb-1">
+    <span class="text-xs w-16 flex-none" style="color:var(--ink-2)">${name}</span>
+    <div class="flex-1 rounded" style="background:#f0efec"><div class="rounded" style="width:${(a.avg/mx*100).toFixed(0)}%; background:${rampColor(a.avg)}; height:14px"></div></div>
+    <span class="text-xs w-8 text-right" style="font-variant-numeric:tabular-nums; color:var(--ink-1)">${a.avg}</span>
+  </div>`).join('');
+
+// ---------- 가설 3: 달력 ----------
+function drawCal(elId, colorFn) {
+  const el = document.getElementById(elId);
+  el.innerHTML = D.analysis.dailySeries.map(d => {
+    return `<div class="cell" style="background:${colorFn(d.v)}" data-tip="${d.d} · ${d.v}㎍/㎥"></div>`;
+  }).join('');
+}
+drawCal('calKorea', v => v > 35 ? '#d03b3b' : (v > 15 ? '#fab219' : '#8fd48f'));
+drawCal('calWHO', v => v > 15 ? '#ec835a' : '#8fd48f');
+
+// ---------- 신호등 ----------
+const dl = document.getElementById('schoolList');
+D.schools.schools.forEach(s => { const o = document.createElement('option'); o.value = s.name; dl.appendChild(o); });
+const M_LAT = 111320, M_LNG = 111320 * Math.cos(35.15 * Math.PI/180);
+function checkSchool() {
+  const name = document.getElementById('schoolInput').value.trim();
+  const school = D.schools.schools.find(s => s.name === name);
+  const res = document.getElementById('lightResult');
+  if (!school) { res.classList.remove('hidden'); document.getElementById('lightTitle').textContent = '학교를 찾을 수 없어요';
+    document.getElementById('lightDetail').textContent = '목록에서 정확한 이름을 선택해 주세요 (예: ○○중학교).';
+    document.getElementById('lightAdvice').textContent = ''; document.getElementById('lightCircle').style.background = '#e1e0d9';
+    document.getElementById('lightCircle').textContent = '❓'; document.getElementById('lightSrc').textContent = ''; return; }
+  let best = null, bestD = Infinity;
+  Object.entries(D.analysis.stations).forEach(([stName, a]) => {
+    const info = stationCoord[stName]; if (!info) return;
+    const dy = (info.lat - school.lat) * M_LAT, dx = (info.lng - school.lng) * M_LNG;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist < bestD) { bestD = dist; best = { name: stName, a, info }; }
+  });
+  const m = best.a.morning;
+  let color, emoji, title, advice;
+  if (m <= 15) { color = '#0ca30c'; emoji = '🟢'; title = '초록불 — WHO 권고 이내';
+    advice = '등교 시간대 평균이 WHO 24시간 권고(15㎍/㎥) 이내예요. 다만 고농도 예보일은 확인!'; }
+  else if (m <= 25) { color = '#fab219'; emoji = '🟡'; title = '노란불 — WHO 권고 초과';
+    advice = '한국 기준으론 "보통"이지만 WHO 기준을 넘어요. 미세먼지 예보를 확인하고, 나쁨 예보일엔 마스크를 챙기세요.'; }
+  else { color = '#d03b3b'; emoji = '🔴'; title = '빨간불 — 상시 높은 지역';
+    advice = '등교 시간대 평균이 높은 지역이에요. 마스크 착용을 습관화하고, 학교에 공기질 알림을 제안해 보세요.'; }
+  res.classList.remove('hidden');
+  document.getElementById('lightCircle').style.background = color;
+  document.getElementById('lightCircle').textContent = emoji;
+  document.getElementById('lightTitle').textContent = `${school.name} — ${title}`;
+  document.getElementById('lightDetail').textContent = `가장 가까운 측정소: ${best.name} (약 ${(bestD/1000).toFixed(1)}km) · 등교 시간대(7~9시) PM2.5 평균 ${m}㎍/㎥ · 3개월 평균 ${best.a.avg}㎍/㎥ · WHO 초과일 ${best.a.whoExDays}/${best.a.validDays}일`;
+  document.getElementById('lightAdvice').textContent = '👉 ' + advice;
+  document.getElementById('lightSrc').textContent = `기준: WHO 2021 24시간 권고 15㎍/㎥ · 자료: 에어코리아 2026.4.17~7.17 · 측정소는 동네 단위 근사(통학로 국지 공기질과 다를 수 있음)`;
+}
+document.getElementById('btnCheck').onclick = checkSchool;
+document.getElementById('schoolInput').addEventListener('change', checkSchool);
+
+window.__dash = { map, profileChart };
+}); // load
+</script>
+</body>
+</html>
