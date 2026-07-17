@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>연구 B 보고서</title>
+<script src="../dashboard/vendor/chart.umd.min.js"></script>
+<script src="../dashboard/data.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  @page { size: A4; margin: 17mm 16mm; }
+  :root { --ink-1:#0b0b0b; --ink-2:#52514e; --ink-3:#898781; --grid:#e1e0d9;
+          --blue:#2a78d6; --red:#e34948; --orange:#eb6834; --critical:#d03b3b; --warn:#fab219; --good:#0ca30c; }
+  body { font-family: "Malgun Gothic", system-ui, sans-serif; color: var(--ink-1); font-size: 10.5pt; line-height: 1.62; }
+  .pagebreak { break-before: page; }
+  header.cover { border-bottom: 2.5pt solid var(--ink-1); padding-bottom: 14pt; margin-bottom: 16pt; }
+  .eyebrow { font-size: 9.5pt; font-weight: 700; color: var(--blue); }
+  h1 { font-size: 21pt; font-weight: 800; line-height: 1.3; margin-top: 6pt; letter-spacing: -0.02em; }
+  .meta { font-size: 9pt; color: var(--ink-3); margin-top: 8pt; }
+  h2 { font-size: 13.5pt; font-weight: 800; margin: 18pt 0 7pt; padding-left: 8pt; border-left: 4pt solid var(--blue); break-after: avoid; }
+  h3 { font-size: 11pt; font-weight: 800; margin: 12pt 0 5pt; break-after: avoid; }
+  p { margin-bottom: 7pt; color: var(--ink-2); }
+  b { color: var(--ink-1); }
+  ul, ol { margin: 0 0 7pt 16pt; color: var(--ink-2); }
+  li { margin-bottom: 3pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9pt; break-inside: avoid; }
+  th { background: #eef2f7; font-weight: 700; text-align: left; }
+  th, td { border: 0.75pt solid #c9c8c1; padding: 4pt 6pt; vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .abstract { background: #f6f6f3; border: 0.75pt solid var(--grid); border-radius: 6pt; padding: 11pt 13pt; margin-bottom: 4pt; }
+  .abstract p { margin-bottom: 4pt; font-size: 10pt; }
+  .verdict { display: inline-block; background: #e8f7e8; color: #006300; border: 1pt solid #bfe6bf; border-radius: 99pt; padding: 0 8pt; font-weight: 800; font-size: 9pt; }
+  .verdict.partial { background: #fdf6e7; color: #8a6100; border-color: #f3ddaa; }
+  .verdict.extrap { background: #fdeee7; color: #9a3d14; border-color: #f6d3c2; }
+  .figure { break-inside: avoid; margin: 8pt 0 12pt; }
+  .figure .cap { font-size: 8.5pt; color: var(--ink-3); margin-top: 4pt; text-align: center; }
+  .src-list { font-size: 8.5pt; color: var(--ink-2); }
+  .src-list li { margin-bottom: 2pt; }
+  .hl-red { color: var(--critical); font-weight: 800; }
+  .footer-note { font-size: 8.5pt; color: var(--ink-3); border-top: 0.75pt solid var(--grid); margin-top: 14pt; padding-top: 6pt; }
+  .cal { display: grid; grid-template-columns: repeat(23, 1fr); gap: 2pt; margin: 4pt 0; }
+  .cal .cell { aspect-ratio: 1; border-radius: 1.5pt; }
+  .callight { display: flex; gap: 10pt; }
+  .callight > div { flex: 1; }
+  .cal-title { font-size: 9pt; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <p class="eyebrow">중2 DataAI 2기 · 교사 시연 연구 B · 데이터 기반 연구보고회 · 부산정보영재교육원</p>
+  <h1>부산 중학생의 등굣길 공기는 안전한가<br><span style="font-size:14pt; font-weight:700; color:var(--ink-2)">— 등교 시간대 공기질 분석과 '등굣길 공기 신호등' 제안</span></h1>
+  <p class="meta">연구·작성: 유근찬 + Claude Code(도구) · 2026. 7. 17. · 대시보드: <b>busan-dataai-2gi.github.io/demo-b-school-air</b> · 데이터·코드: github.com/busan-dataai-2gi/demo-b-school-air</p>
+</header>
+
+<div class="abstract">
+  <p><b>요약.</b> 부산의 학생들은 매일 아침 7~9시, 출근 러시아워의 거리를 걸어 등교한다. 본 연구는 부산 35개 측정소의 시간별 관측 78,588행(2026.4.17~7.17)으로 등교 시간대의 공기질을 검증했다. <b>PM2.5는 등교 시간대 평균 13.9㎍/㎥로 하루 평균(13.1)보다 5.9% 높았고</b>(91일 중 54일에서 등교 시간대가 더 높음), 측정소 간에는 부산항 20.5 vs 태종대 8.6으로 <b>2.4배의 지역 격차</b>가 있었다. 같은 91일 동안 한국 예보등급 '나쁨'은 0일이었지만 <b>WHO 2021 권고(24시간 15㎍/㎥) 초과는 28일(31%)</b> — 연중 미세먼지가 가장 낮은 여름인데도 그렇다. 다만 PM10은 정오 피크로 등교 시간대 효과가 없어 가설 1은 '부분 지지'로 판정했고, 가설 3은 여름 실측과 공식 월평균의 계절 근거에 의한 '외삽 지지'임을 명시한다. 학교 615곳을 최근접 측정소와 매칭한 <b>'등굣길 공기 신호등'</b> 프로토타입을 함께 배포한다.</p>
+</div>
+
+<h2>1. 서론 — 문제 인식과 연구 질문</h2>
+<p>미세먼지는 성장기 호흡기에 더 위험하다. 국립보건연구원 계열 연구는 미세먼지 노출이 소아의 폐기능 성장에 영향을 주며, 특히 최근 1년의 노출이 중요함을 보고했다. 그런데 학생이 가장 규칙적으로 바깥 공기에 노출되는 시간 — <b>등교 시간대(7~9시)</b> — 만 잘라서 보여주는 정보는 없다. 또 하나의 문제는 기준이다. 뉴스의 '좋음/보통'은 한국 예보등급인데, <b>한국 '보통'(PM2.5 16~35㎍/㎥)은 구간 전체가 WHO 2021 24시간 권고(15)를 초과</b>한다. 기준이 다르면 '안전'의 의미가 달라진다.</p>
+<p>연구 질문: <b>"부산 중학생의 등굣길 공기는 안전한가?"</b> — 이를 세 개의 검증 가능한 가설로 바꾸었다.</p>
+
+<h2>2. 가설과 검증 설계</h2>
+<table>
+  <tr><th style="width:12%">구분</th><th style="width:44%">가설</th><th>판정 기준 (분석 전에 등록)</th></tr>
+  <tr><td><b>가설 1</b></td><td>등교 시간대(7~9시)의 미세먼지 농도는 하루 평균보다 높을 것이다</td><td>7~9시 평균 > 24시간 전체 평균</td></tr>
+  <tr><td><b>가설 2</b></td><td>측정소(동네)별 차이가 커서 어느 동네 학교냐에 따라 노출이 다를 것이다</td><td>측정소 간 평균 격차 ≥ WHO 연평균 권고(5㎍/㎥)</td></tr>
+  <tr><td><b>가설 3</b></td><td>한국 기준 '좋음·보통'인 날 중 WHO 24시간 권고 초과인 날이 연 상당수일 것이다</td><td>연 30일 이상</td></tr>
+</table>
+<p><b>설계에서 배운 것</b>: 가설 1에 '어떤 미세먼지인지'(PM2.5인지 PM10인지)를 특정하지 않았다. 결과에서 보듯 둘은 다르게 움직였고, 우리는 이 불찰을 숨기지 않고 '부분 지지'로 기록했다. <b>지표는 가설 단계에서 정의해야 한다.</b></p>
+
+<h2>3. 데이터와 수집 과정</h2>
+<p>모든 수치는 <b>출처 3종 세트(기관·연도·링크)</b>를 달고, AI가 제시한 수치·문헌은 <b>원문 확인(환각 검문소)</b> 후에만 사용했다. 수집 시점 데이터는 스냅샷(JSON)으로 고정해 저장소에 동봉했다.</p>
+<table>
+  <tr><th style="width:34%">데이터</th><th style="width:24%">출처(기관·연도)</th><th style="width:12%">형태</th><th>활용</th></tr>
+  <tr><td>부산 35개 측정소 시간별 PM10·PM2.5 (78,588행, 4.17~7.17)</td><td>한국환경공단 에어코리아, 2026 (data.go.kr API)</td><td>API→스냅샷</td><td>시간대 프로파일·일평균</td></tr>
+  <tr><td>측정소 위치 36곳(좌표)</td><td>한국환경공단 측정소정보, 2026</td><td>API→스냅샷</td><td>지도·학교 매칭</td></tr>
+  <tr><td>부산 초·중·고 615곳(좌표)</td><td>한국교육시설안전원 표준데이터, 2026.3 기준</td><td>API→스냅샷</td><td>지도·신호등</td></tr>
+  <tr><td>월평균 공식 통계(계절 근거)</td><td>에어코리아 대기오염통계, 2026</td><td>API</td><td>가설 3 외삽 근거</td></tr>
+  <tr><td>WHO 권고 기준</td><td>WHO Global Air Quality Guidelines, 2021</td><td>보고서</td><td>기준 비교</td></tr>
+  <tr><td>한국 예보등급·환경기준</td><td>한국환경공단 khaiInfo, 현행</td><td>공식 페이지</td><td>기준 비교</td></tr>
+  <tr><td>부산 구·군 행정경계</td><td>통계청 2013 (southkorea-maps)</td><td>GeoJSON</td><td>지도</td></tr>
+  <tr><td>소아 폐성장·호흡기 영향 연구</td><td>국립보건연구원 계열 (ScienceON TRKO202300000358)</td><td>보고서</td><td>문제 인식 근거</td></tr>
+</table>
+<h3>환각 검문소·데이터 검증 기록 (대표 사례)</h3>
+<ul>
+  <li><b>WHO 기준 수치</b>(PM2.5 연 5/24h 15, PM10 연 15/24h 45): 원문 PDF와 학술지 요약본(PMC) 교차 확인.</li>
+  <li><b>측정소 좌표 필드의 함정</b>: 에어코리아 응답의 dmX가 위도, dmY가 경도(통념과 반대) — 좌표 범위 검증(34~36°N/128~130°E)으로 확인 후 사용, 이탈 0건.</li>
+  <li><b>학교 데이터 전수 검증</b>: 표준데이터 API의 지역 필터가 동작하지 않아 전국 12,011건을 전수 조회 후 부산·운영 중만 필터, 좌표 누락 0건 확인.</li>
+  <li><b>결측 측정소</b>: 부산신항은 시간자료 0행 → 35/36개 분석으로 명시.</li>
+  <li><b>연간 확정자료의 부재</b>: 통계 API는 최근 3~4개월만 제공, 확정자료 파일은 로그인 게시판 — 연간 일평균 자동 수집 불가를 확인하고 가설 3 판정 방식을 '외삽'으로 조정했다. 유리한 데이터로 서둘러 단정하지 않는 것도 검증이다.</li>
+</ul>
+
+<div class="pagebreak"></div>
+<h2>4. 결과</h2>
+<h3>4.1 가설 1 — 등굣길 공기는 하루 평균보다 나쁜가 <span class="verdict partial">부분 지지 (PM2.5 ○ · PM10 ×)</span></h3>
+<p><b>PM2.5는 지지된다.</b> 등교 시간대(7~9시) 평균 13.9㎍/㎥ > 하루 평균 13.1(+5.9%). 일 단위로도 91일 중 54일(59.3%)에서 등교 시간대가 그날 평균보다 높았다. 프로파일은 새벽부터 상승해 9~10시에 정점(14.16)을 찍는 전형적 러시아워 패턴이다. 그러나 <b>PM10은 정오~오후(12~13시)에 정점</b>이어서 등교 시간대와 하루 평균의 차이가 없었다(24.12 vs 24.07). 입자 크기에 따라 배출원과 일변화가 다르다는 것을 데이터가 가르쳐 주었다.</p>
+<div class="figure">
+  <div style="height: 280px;"><canvas id="profileChart"></canvas></div>
+  <p class="cap">그림 1. 시간대별 평균 농도 (부산 35개 측정소, 2026.4.17~7.17) — 음영 = 등교 시간대(7~9시)</p>
+</div>
+
+<h3>4.2 가설 2 — 어느 동네 학교냐에 따라 다른가 <span class="verdict">✓ 지지</span></h3>
+<p>측정소별 3개월 평균 PM2.5는 최고 <span class="hl-red">부산항 20.5</span> vs 최저 <b>태종대 8.6㎍/㎥</b> — 격차 11.9㎍/㎥는 사전 기준(5㎍/㎥)의 2배가 넘는다(지지). 상위는 항만·공단 인접(부산항·녹산동 18.6·덕포동 17.3·부산북항 16.9), 하위는 해안 주거지(태종대·수정동 8.9·용호동 9.4)다. WHO 초과일도 녹산동 60/89일 vs 초량동 14/88일로 갈린다.</p>
+<div class="figure">
+  <div id="mapWrap" style="text-align:center;"></div>
+  <p class="cap">그림 2. 측정소별 PM2.5 3개월 평균(원 크기·색)과 중학교 171곳(점) — 빨강 라벨 = 상위 3곳</p>
+</div>
+
+<h3>4.3 가설 3 — '보통'인 날도 WHO 기준으론 초과인가 <span class="verdict extrap">지지 (외삽)</span></h3>
+<p>같은 91일을 두 기준으로 판정했다. 한국 예보등급 '나쁨'(일평균 36 이상)은 <b>0일</b>. 그러나 WHO 24시간 권고(15) 초과는 <b>28일(31%)</b>이다. 한국 '보통'(16~35)은 구간 전체가 WHO 권고를 초과하므로, <b>'좋음'이 아닌 날은 곧 WHO 초과인 날</b>이었다. 관측 기간은 연중 미세먼지가 가장 낮은 여름이다 — 공식 월평균은 3월 24 vs 6월 11㎍/㎥로 봄이 여름의 2배가 넘어, 연간으로는 기준(30일)을 확실히 초과할 것으로 판단한다. 다만 이는 여름 실측+계절 근거의 <b>외삽</b>이며, 연간 확정자료 검증은 후속 과제다.</p>
+<div class="figure">
+  <div class="callight">
+    <div><p class="cal-title">한국 예보등급 (좋음 63 · 보통 28 · 나쁨 0일)</p><div class="cal" id="calKorea"></div></div>
+    <div><p class="cal-title">WHO 2021 권고 (이내 63 · 초과 28일)</p><div class="cal" id="calWHO"></div></div>
+  </div>
+  <p class="cap">그림 3. 같은 91일의 일평균 PM2.5를 두 기준으로 칠한 달력 (초록=기준 이내, 노랑=한국 보통, 주황=WHO 초과)</p>
+</div>
+
+<h2>5. 프로토타입 — 등굣길 공기 신호등</h2>
+<p>학교 615곳을 각각 가장 가까운 측정소와 매칭해, 그 측정소의 <b>등교 시간대 통계</b>로 신호등을 켠다(대시보드에서 학교 이름 검색). 예: <b>신호중학교</b>(강서구, 녹산동 측정소 1.3km) = 🟡 노란불 — 등교 시간대 20.2㎍/㎥, WHO 초과 60/89일. 같은 강서구의 <b>명지중학교</b>(명지동 0.4km) = 🟢 초록불 — 11.9㎍/㎥. <b>같은 구 안에서도 신호등이 다르다.</b> 실시간 연동은 API 인증키를 공개 저장소에 올리지 않는다는 원칙에 따라 공개판에서 제외했다(수업 시연은 로컬).</p>
+
+<h2>6. 결론과 제안</h2>
+<ol>
+  <li><b>학교 단위 '등굣길 공기 알림' 도입</b> — 아침 조회 안내방송·가정통신 앱으로 등교 시간대 농도를 알리자. 데이터는 이미 공공 API로 열려 있다.</li>
+  <li><b>고농도 지역 학교부터 WHO 기준 기반 대응</b> — 항만·공단 인접 학교는 '한국 보통'인 날에도 마스크 권고·실내 대기 등 매뉴얼이 필요하다.</li>
+  <li><b>학교 인근 간이측정망 확충</b> — 측정소에서 수 km 떨어진 학교가 많다. 통학로의 진짜 공기를 재야 한다.</li>
+</ol>
+
+<h2>7. 연구의 한계와 후속 과제</h2>
+<ul>
+  <li>관측은 <b>여름 3개월(연중 최저 계절)의 실시간(미확정) 자료</b>다 — 연간 확정자료 재검증이 후속 과제(가설 3을 '외삽'으로 명시한 이유).</li>
+  <li>가설 1은 PM2.5만 지지 — 가설 설계에서 지표를 특정하지 않은 불찰을 그대로 기록한다.</li>
+  <li>신호등의 학교-측정소 매칭은 직선거리 최근접 근사로, 도로변 등 통학로의 국지 공기질과 다를 수 있다.</li>
+  <li>부산신항 측정소 결측(0행) → 35/36개 분석.</li>
+</ul>
+
+<h2>8. AI 활용 명세 (연구 설명 의무)</h2>
+<p>Claude Code가 수집·전처리·분석·대시보드·배포를 수행했고, <b>연구 질문·가설·판정 기준·원문 검증·해석·제안은 사람이 결정</b>했다. 전 과정은 저장소의 <code>prompts/프롬프트_기록.md</code>에 공개했다.</p>
+
+<h2>9. 참고 문헌·데이터 출처</h2>
+<ol class="src-list">
+  <li>한국환경공단 에어코리아, 측정소별 실시간 측정정보·측정소정보·대기오염통계(월평균), 2026, 공공데이터포털(data.go.kr).</li>
+  <li>WHO, Global Air Quality Guidelines, 2021, who.int/publications/i/item/9789240034228.</li>
+  <li>한국환경공단, 통합대기환경지수·예보등급 기준, airkorea.or.kr/web/khaiInfo.</li>
+  <li>한국교육시설안전원, 전국초중등학교위치표준데이터(2026.3.20 기준), 공공데이터포털.</li>
+  <li>통계청(KOSTAT), 시군구 행정경계(2013), southkorea-maps 가공본.</li>
+  <li>국립보건연구원 계열, 「미세먼지 노출이 소아의 폐성장 및 호흡기에 미치는 영향 분석」, KISTI ScienceON TRKO202300000358.</li>
+</ol>
+
+<p class="footer-note">부록(재현 방법): 저장소 github.com/busan-dataai-2gi/demo-b-school-air의 /data에 시간자료 78,588행을 포함한 스냅샷과 출처 대장(SOURCES.md)이 있다. dashboard/index.html에서 모든 그림을 동일 데이터로 재현할 수 있다. — 중2 DataAI 2기 교사 시연 연구 B · 2026. 7.</p>
+
+<script>
+const D = window.RESEARCH_DATA;
+Chart.defaults.font.family = '"Malgun Gothic", system-ui, sans-serif';
+Chart.defaults.color = '#898781';
+Chart.defaults.font.size = 10;
+
+const hours = Array.from({length: 24}, (_, i) => i);
+new Chart(document.getElementById('profileChart'), {
+  type: 'line',
+  data: { labels: hours.map(h => h + '시'), datasets: [
+    { label: 'PM2.5', data: D.analysis.cityProfilePM25, borderColor: '#2a78d6', borderWidth: 2, pointRadius: 2.5, pointBackgroundColor: '#2a78d6', tension: 0.25 },
+    { label: 'PM10', data: D.analysis.cityProfilePM10, borderColor: '#eb6834', borderWidth: 2, pointRadius: 2.5, pointBackgroundColor: '#eb6834', tension: 0.25 }
+  ]},
+  options: { animation: false, maintainAspectRatio: false, devicePixelRatio: 2,
+    plugins: { legend: { position: 'top', labels: { font: {size: 10, weight: '700'}, boxWidth: 20 } } },
+    scales: { x: { grid: {display:false}, ticks: {maxTicksLimit: 12} },
+              y: { title: {display:true, text:'㎍/㎥', color:'#52514e', font:{size:10, weight:'700'}}, grid: {color:'#e1e0d9'} } } },
+  plugins: [{ id: 'shade', beforeDatasetsDraw(c) {
+    const xs = c.scales.x, ys = c.scales.y, ctx = c.ctx;
+    const half = (xs.getPixelForValue(1) - xs.getPixelForValue(0)) / 2;
+    const x0 = xs.getPixelForValue(7) - half, x1 = xs.getPixelForValue(9) + half;
+    ctx.save(); ctx.fillStyle = 'rgba(250,178,25,0.16)'; ctx.fillRect(x0, ys.top, x1 - x0, ys.bottom - ys.top);
+    ctx.fillStyle = '#8a6100'; ctx.font = '700 10px "Malgun Gothic"'; ctx.textAlign = 'center';
+    ctx.fillText('등교 시간대', (x0 + x1) / 2, ys.top + 12); ctx.restore();
+  }}]
+});
+
+function drawCal(id, colorFn) {
+  document.getElementById(id).innerHTML = D.analysis.dailySeries.map(d =>
+    `<div class="cell" style="background:${colorFn(d.v)}"></div>`).join('');
+}
+drawCal('calKorea', v => v > 35 ? '#d03b3b' : (v > 15 ? '#fab219' : '#8fd48f'));
+drawCal('calWHO', v => v > 15 ? '#ec835a' : '#8fd48f');
+
+(function drawMap() {
+  const W = 620, H = 440, PAD = 26;
+  let mnLa = 90, mxLa = -90, mnLo = 180, mxLo = -180;
+  const eachCoord = (geom, fn) => {
+    const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+    polys.forEach(p => p.forEach(ring => ring.forEach(([lo, la]) => fn(lo, la))));
+  };
+  D.geo.features.forEach(f => eachCoord(f.geometry, (lo, la) => {
+    mnLa = Math.min(mnLa, la); mxLa = Math.max(mxLa, la); mnLo = Math.min(mnLo, lo); mxLo = Math.max(mxLo, lo);
+  }));
+  const kx = Math.cos(35.15 * Math.PI/180);
+  const scale = Math.min((W - PAD*2) / ((mxLo - mnLo) * kx), (H - PAD*2) / (mxLa - mnLa));
+  const px = (lo, la) => [PAD + ((lo - mnLo) * kx) * scale, PAD + (mxLa - la) * scale];
+  let paths = '';
+  D.geo.features.forEach(f => {
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    let dStr = '';
+    polys.forEach(p => p.forEach(ring => {
+      dStr += ring.map((c, i) => (i ? 'L' : 'M') + px(c[0], c[1]).map(n => n.toFixed(1)).join(',')).join('') + 'Z';
+    }));
+    paths += `<path d="${dStr}" fill="#f0f4f8" stroke="#c3cdd6" stroke-width="1.2"/>`;
+  });
+  let schoolDots = '';
+  D.schools.schools.filter(s => s.kind === '중학교').forEach(s => {
+    const [x, y] = px(s.lng, s.lat);
+    schoolDots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.8" fill="#52514e" fill-opacity="0.55"/>`;
+  });
+  const ramp = ['#cde2fb','#9ec5f4','#6da7ec','#3987e5','#256abf','#184f95','#0d366b'];
+  const entries = Object.entries(D.analysis.stations);
+  const vals = entries.map(([,a]) => a.avg);
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+  const stationCoord = {};
+  D.stationInfo.stations.forEach(s => { stationCoord[s.name] = s; });
+  let circles = '';
+  entries.forEach(([name, a]) => {
+    const info = stationCoord[name]; if (!info) return;
+    const [x, y] = px(info.lng, info.lat);
+    const t = (a.avg - mn) / (mx - mn);
+    circles += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(6.5 + t*8).toFixed(1)}" fill="${ramp[Math.round(t*(ramp.length-1))]}" fill-opacity="0.92" stroke="#ffffff" stroke-width="1.6"/>`;
+  });
+  const labelDefs = [ ['부산항', '#d03b3b', 22, 26], ['녹산동', '#d03b3b', 14, -18], ['덕포동', '#d03b3b', -52, 3], ['태종대', '#184f95', 50, 17] ];
+  let labels = '';
+  labelDefs.forEach(([name, colr, ox, oy]) => {
+    const info = stationCoord[name]; if (!info) return;
+    const [x, y] = px(info.lng, info.lat);
+    labels += `<text x="${x + ox}" y="${y + oy}" text-anchor="middle" font-size="12" font-weight="800" fill="${colr}" stroke="#ffffff" stroke-width="3.2" paint-order="stroke">${name} ${D.analysis.stations[name].avg}</text>`;
+  });
+  document.getElementById('mapWrap').innerHTML =
+    `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="background:#f7fafc; border-radius:8px;">${paths}${schoolDots}${circles}${labels}</svg>`;
+})();
+</script>
+</body>
+</html>
